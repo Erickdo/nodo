@@ -42,7 +42,10 @@ class Settings(BaseSettings):
     hn_max_items: int = 40
 
     # --- IA ---
-    ai_provider: str = "none"  # "anthropic" | "none"
+    # "auto": usa Anthropic si hay clave; si no, el traductor local (LibreTranslate) si está configurado.
+    ai_provider: str = "auto"  # auto | anthropic | libretranslate | none
+    libretranslate_url: str = ""  # p. ej. http://translator:5000
+    libretranslate_api_key: str = ""
     anthropic_api_key: str = ""
     ai_model: str = "claude-haiku-5-5"
     ai_max_per_cycle: int = 40
@@ -66,8 +69,20 @@ class Settings(BaseSettings):
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
     @property
+    def ai_mode(self) -> str:
+        """Proveedor efectivo: anthropic | libretranslate | none."""
+        p = self.ai_provider.lower()
+        if p == "none":
+            return "none"
+        if p in ("anthropic", "auto") and self.anthropic_api_key:
+            return "anthropic"
+        if self.libretranslate_url:  # sin clave de IA, se usa el traductor local
+            return "libretranslate"
+        return "none"
+
+    @property
     def ai_enabled(self) -> bool:
-        return self.ai_provider == "anthropic" and bool(self.anthropic_api_key)
+        return self.ai_mode != "none"
 
 
 @lru_cache

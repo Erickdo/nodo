@@ -19,6 +19,7 @@ export interface Story {
   summary: string | null;
   source_excerpt: string | null;
   ai_processed: boolean;
+  translated_only?: boolean;
   category: { slug: string; name: string };
   tier: Tier;
   score: number;
@@ -102,6 +103,7 @@ export interface PlatformStatus {
   poll_interval_seconds: number;
   ai_enabled: boolean;
   ai_model: string | null;
+  ai_mode?: "anthropic" | "libretranslate" | "none";
   update_mode: "periodic";
   version?: string;
 }

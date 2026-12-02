@@ -34,16 +34,18 @@ class AIInput:
 class AIResult:
     title_es: str
     summary_es: str
-    category: str
+    category: str | None          # None = conservar la clasificación por reglas
     entities: list[dict]
-    importance: float
-    verification_status: str  # ok | review
+    importance: float | None      # None = conservar la importancia heurística
+    verification_status: str      # ok | review | unchecked
     verification_note: str | None
     language: str
 
 
 class AIError(Exception):
-    pass
+    def __init__(self, message: str, transient: bool = False):
+        super().__init__(message)
+        self.transient = transient  # True: el servicio no está disponible; reintentar sin gastar intentos
 
 
 SYSTEM_PROMPT = f"""Eres el editor de {get_settings().portal_name}, un medio de noticias tecnológicas en español.
@@ -86,6 +88,10 @@ class AIProvider(ABC):
 
 class AnthropicProvider(AIProvider):
     name = "anthropic"
+
+    @property
+    def model_name(self) -> str:
+        return self.settings.ai_model
     endpoint = "https://api.anthropic.com/v1/messages"
 
     def __init__(self, client: httpx.AsyncClient):
@@ -111,9 +117,10 @@ class AnthropicProvider(AIProvider):
             resp = await self.client.post(self.endpoint, json=body, headers=headers,
                                           timeout=self.settings.ai_timeout_seconds)
         except httpx.HTTPError as exc:
-            raise AIError(f"Error de red IA: {exc}") from exc
+            raise AIError(f"Error de red IA: {exc}", transient=True) from exc
         if resp.status_code != 200:
-            raise AIError(f"IA HTTP {resp.status_code}: {resp.text[:300]}")
+            raise AIError(f"IA HTTP {resp.status_code}: {resp.text[:300]}",
+                          transient=resp.status_code in (429, 500, 502, 503, 529))
         data = resp.json()
         text = "".join(block.get("text", "") for block in data.get("content", []) if block.get("type") == "text")
         return parse_ai_json(text, fallback_language=item.language)
@@ -167,8 +174,51 @@ def parse_ai_json(text: str, fallback_language: str = "en") -> AIResult:
     )
 
 
+class LibreTranslateProvider(AIProvider):
+    """Traductor local y gratuito (LibreTranslate en Docker). Traduce titular y extracto al español.
+
+    No redacta resúmenes ni reclasifica: la categoría, entidades e importancia siguen siendo las de las reglas.
+    """
+    name = "libretranslate"
+    model_name = "libretranslate"
+
+    def __init__(self, client: httpx.AsyncClient):
+        self.client = client
+        self.settings = get_settings()
+
+    async def analyze(self, item: AIInput) -> AIResult:
+        lang = (item.language or "en").lower()[:2]
+        texts = [item.title] + ([item.excerpt] if item.excerpt else [])
+        if lang == "es":
+            translated = texts
+        else:
+            body = {"q": texts, "source": lang if lang == "en" else "auto", "target": "es", "format": "text"}
+            if self.settings.libretranslate_api_key:
+                body["api_key"] = self.settings.libretranslate_api_key
+            try:
+                resp = await self.client.post(f"{self.settings.libretranslate_url.rstrip('/')}/translate",
+                                              json=body, timeout=self.settings.ai_timeout_seconds)
+            except httpx.HTTPError as exc:
+                raise AIError(f"Traductor no disponible: {exc.__class__.__name__}", transient=True) from exc
+            if resp.status_code != 200:
+                raise AIError(f"Traductor HTTP {resp.status_code}: {resp.text[:200]}",
+                              transient=resp.status_code >= 500 or resp.status_code == 429)
+            out = resp.json().get("translatedText")
+            translated = out if isinstance(out, list) else [out]
+            if not translated or not translated[0]:
+                raise AIError("El traductor devolvió un texto vacío")
+        return AIResult(
+            title_es=str(translated[0]).strip()[:300],
+            summary_es=(str(translated[1]).strip()[:700] if len(translated) > 1 and translated[1] else None),
+            category=None, entities=[], importance=None,
+            verification_status="unchecked", verification_note=None, language=lang,
+        )
+
+
 def build_provider(client: httpx.AsyncClient) -> AIProvider | None:
-    settings = get_settings()
-    if settings.ai_enabled:
+    mode = get_settings().ai_mode
+    if mode == "anthropic":
         return AnthropicProvider(client)
+    if mode == "libretranslate":
+        return LibreTranslateProvider(client)
     return None

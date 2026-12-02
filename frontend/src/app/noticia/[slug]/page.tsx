@@ -100,8 +100,8 @@ export default async function StoryPage({ params }: Props) {
             {s.summary ? (
               <div>
                 <p className="mb-2 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-accent">
-                  <Sparkle size={13} weight="fill" /> Resumen
-                  {lang !== "es" && <span className="text-faint">· traducido del {LANG_NAMES[lang] ?? lang}</span>}
+                  <Sparkle size={13} weight="fill" /> {s.translated_only ? "Extracto de la fuente" : "Resumen"}
+                  {lang !== "es" && <span className="text-faint">· traducido automáticamente del {LANG_NAMES[lang] ?? lang}</span>}
                 </p>
                 <p className="text-[19px] leading-relaxed text-ink/90">{s.summary}</p>
               </div>
@@ -181,7 +181,11 @@ export default async function StoryPage({ params }: Props) {
           <div className="flex gap-2 rounded-xl border border-line p-4 text-[12px] leading-relaxed text-faint">
             <SealCheck size={16} className="shrink-0" />
             <p>
-              {s.ai_processed ? `Titular y resumen redactados automáticamente con IA (${s.ai_model}) a partir del titular y extracto del medio original.` : "Mostramos el titular y el extracto tal como los publicó el medio."}{" "}
+              {s.translated_only
+                ? "Titular y extracto traducidos automáticamente al español a partir de lo publicado por el medio."
+                : s.ai_processed
+                  ? `Titular y resumen redactados automáticamente con IA (${s.ai_model}) a partir del titular y extracto del medio original.`
+                  : "Mostramos el titular y el extracto tal como los publicó el medio."}{" "}
               Para la información completa, consulta siempre la fuente original.
             </p>
           </div>

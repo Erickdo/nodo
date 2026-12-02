@@ -3,6 +3,13 @@
 Cada versión publicada en `main` aparece en **Administración → Actualizaciones** dentro del portal
 y se instala con un botón. Formato: `## [versión] - fecha` seguido de la lista de cambios.
 
+## [1.2.0] - 2026-12-01
+- Noticias en español sin pagar nada: un traductor gratuito que funciona dentro de tu computadora traduce automáticamente los titulares y extractos de los medios en inglés.
+- Las noticias que ya estaban guardadas también se traducen solas.
+- Si más adelante pones una clave de Anthropic, el portal pasa a usar la IA (titulares y resúmenes redactados) de forma automática.
+- Las actualizaciones ahora instalan también los servicios nuevos que traiga cada versión.
+- Nota: la primera vez, el traductor descarga los idiomas (unos minutos). Mientras tanto las noticias se ven en su idioma original y se van traduciendo solas.
+
 ## [1.1.1] - 2026-12-01
 - Instrucciones más claras en el archivo de configuración (.env) para la contraseña de la base de datos y la clave del panel.
 

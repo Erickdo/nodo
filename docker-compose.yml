@@ -8,6 +8,7 @@ x-backend: &backend
   environment:
     DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
     REDIS_URL: redis://redis:6379/0
+    LIBRETRANSLATE_URL: ${LIBRETRANSLATE_URL:-http://translator:5000}
   restart: unless-stopped
   logging: &logging
     driver: json-file
@@ -41,6 +42,17 @@ services:
     restart: unless-stopped
     logging: *logging
 
+  # Traductor local y gratuito (inglés → español). La primera vez descarga los modelos de idioma (~300 MB).
+  translator:
+    image: libretranslate/libretranslate:latest
+    environment:
+      LT_LOAD_ONLY: en,es
+      LT_DISABLE_WEB_UI: "true"
+      LT_THREADS: "4"
+    volumes: [translatormodels:/home/libretranslate/.local]
+    restart: unless-stopped
+    logging: *logging
+
   migrate:
     <<: *backend
     command: ["alembic", "upgrade", "head"]
@@ -51,7 +63,18 @@ services:
   api:
     <<: *backend
     depends_on:
-      migrate: { condition: service_completed_successfully }
+      # Traductor local y gratuito (inglés → español). La primera vez descarga los modelos de idioma (~300 MB).
+  translator:
+    image: libretranslate/libretranslate:latest
+    environment:
+      LT_LOAD_ONLY: en,es
+      LT_DISABLE_WEB_UI: "true"
+      LT_THREADS: "4"
+    volumes: [translatormodels:/home/libretranslate/.local]
+    restart: unless-stopped
+    logging: *logging
+
+  migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
 
   worker:
@@ -59,7 +82,18 @@ services:
     command: ["python", "-m", "app.worker.main"]
     healthcheck: { disable: true }
     depends_on:
-      migrate: { condition: service_completed_successfully }
+      # Traductor local y gratuito (inglés → español). La primera vez descarga los modelos de idioma (~300 MB).
+  translator:
+    image: libretranslate/libretranslate:latest
+    environment:
+      LT_LOAD_ONLY: en,es
+      LT_DISABLE_WEB_UI: "true"
+      LT_THREADS: "4"
+    volumes: [translatormodels:/home/libretranslate/.local]
+    restart: unless-stopped
+    logging: *logging
+
+  migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
 
   web:
@@ -106,6 +140,7 @@ services:
     logging: *logging
 
 volumes:
+  translatormodels:
   pgdata:
   redisdata:
   caddydata:

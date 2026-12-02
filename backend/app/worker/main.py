@@ -50,7 +50,10 @@ class Worker:
             headers={"User-Agent": self.settings.user_agent},
         ) as http, httpx.AsyncClient(timeout=self.settings.ai_timeout_seconds) as ai_http:
             self.http, self.provider = http, build_provider(ai_http)
-            log.info("worker_started", ai=bool(self.provider), tick=self.settings.scheduler_tick_seconds)
+            async with SessionLocal() as session:
+                queued = await pipeline.enable_pending_processing(session, self.provider)
+            log.info("worker_started", ai=self.settings.ai_mode, queued=queued,
+                     tick=self.settings.scheduler_tick_seconds)
             while not self.stop.is_set():
                 try:
                     if await self._acquire_leadership():

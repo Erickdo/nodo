@@ -235,12 +235,21 @@ async def refresh_story(session: AsyncSession, story_id: int) -> None:
 
 
 # --------------------------------------------------------------------------- IA
+async def enable_pending_processing(session: AsyncSession, provider: AIProvider | None) -> int:
+    """Al activar la IA o el traductor, las noticias que llegaron sin él pasan a la cola."""
+    if provider is None:
+        return 0
+    res = await session.execute(update(Article).where(Article.ai_status == "skipped").values(ai_status="pending"))
+    await session.commit()
+    return res.rowcount or 0
+
+
 async def process_ai_batch(session: AsyncSession, provider: AIProvider | None, limit: int | None = None) -> set[int]:
     """Procesa con IA los artículos pendientes, priorizando las historias con mayor puntuación (TOP primero)."""
     settings = get_settings()
     if provider is None:
         return set()
-    limit = limit or settings.ai_max_per_cycle
+    limit = limit or (settings.ai_max_per_cycle * (3 if provider.name == "libretranslate" else 1))
     pending = (await session.scalars(
         select(Article)
         .join(Story, Story.id == Article.story_id)
@@ -285,6 +294,9 @@ async def _safe_analyze(provider: AIProvider, art: Article):
 
 def apply_ai_result(art: Article, outcome, provider: AIProvider) -> None:
     settings = get_settings()
+    if isinstance(outcome, AIError) and outcome.transient:
+        art.ai_error = str(outcome)[:1000]  # servicio caído o arrancando: se reintenta sin gastar intentos
+        return
     art.ai_attempts = (art.ai_attempts or 0) + 1
     if isinstance(outcome, Exception):
         art.ai_error = str(outcome)[:1000]
@@ -294,15 +306,17 @@ def apply_ai_result(art: Article, outcome, provider: AIProvider) -> None:
         return
     art.title_es = outcome.title_es
     art.summary_es = outcome.summary_es
-    art.category = outcome.category
-    art.category_source = "ai"
+    if outcome.category:
+        art.category = outcome.category
+        art.category_source = "ai"
     art.entities = merge_entities(art.entities, outcome.entities)
-    # Media entre IA y heurística: la IA no puede elevar sola una noticia menor a portada.
-    art.importance = round(0.7 * outcome.importance + 0.3 * art.importance, 3)
+    if outcome.importance is not None:
+        # Media entre IA y heurística: la IA no puede elevar sola una noticia menor a portada.
+        art.importance = round(0.7 * outcome.importance + 0.3 * art.importance, 3)
     art.verification_status = outcome.verification_status
     art.verification_note = outcome.verification_note
     art.original_language = outcome.language or art.original_language
-    art.ai_status, art.ai_model, art.ai_error = "done", settings.ai_model, None
+    art.ai_status, art.ai_model, art.ai_error = "done", getattr(provider, "model_name", provider.name), None
 
 
 async def summarize_now(session: AsyncSession, provider: AIProvider, article_id: int) -> Article | None:

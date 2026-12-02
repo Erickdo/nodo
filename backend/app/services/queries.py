@@ -49,6 +49,7 @@ def serialize_story(s: Story, detail: bool = False) -> dict:
         "summary": lead.summary_es if lead else None,
         "source_excerpt": (lead.original_excerpt or None) if lead else None,
         "ai_processed": bool(lead and lead.ai_status == "done"),
+        "translated_only": bool(lead and lead.ai_model == "libretranslate"),
         "category": {"slug": s.category, "name": cat.name if cat else s.category},
         "tier": s.tier,
         "score": s.score,
@@ -269,7 +270,9 @@ async def platform_status(session: AsyncSession) -> dict:
         "last_cycle_at": worker.get("last_cycle_at"),
         "poll_interval_seconds": settings.default_poll_seconds,
         "ai_enabled": settings.ai_enabled,
-        "ai_model": settings.ai_model if settings.ai_enabled else None,
+        "ai_model": (settings.ai_model if settings.ai_mode == "anthropic" else settings.ai_mode)
+                    if settings.ai_enabled else None,
+        "ai_mode": settings.ai_mode,
         "update_mode": "periodic",
         "version": current_version(),  # no es tiempo real estricto: revisión periódica de fuentes
     }

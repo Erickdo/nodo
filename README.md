@@ -10,7 +10,7 @@ NODO descubre, recopila, deduplica, clasifica, resume y jerarquiza automáticame
 | | |
 |---|---|
 | **TOP 10 en vivo** | Algoritmo de relevancia (importancia, confirmación entre fuentes, credibilidad, tendencia y actualidad). No son "las últimas", son "las más importantes". Una noticia antigua no puede volver a subir. |
-| **Resúmenes con IA en español** | Titular y resumen originales en español a partir del titular y extracto del medio. Las del TOP se procesan primero; si abres una sin resumen, se genera al momento. |
+| **Todo en español** | Sin claves: un traductor local y gratuito (LibreTranslate) traduce titulares y extractos. Con `ANTHROPIC_API_KEY`: la IA redacta titular y resumen en español. Las del TOP se procesan primero; si abres una sin traducir, se traduce al momento. |
 | **Radar tecnológico mundial** | Empresas, tecnologías y personas que dominan la cobertura de las últimas 24 h, con impulso frente a su media de 7 días y actividad por hora. |
 | **Deduplicación** | La misma noticia publicada por 5 medios aparece una sola vez como "confirmada por 5 fuentes". |
 | **Actualización automática** | Worker con intervalos por fuente, reintentos y backoff; el navegador recibe los cambios por Server-Sent Events sin recargar. Se muestra siempre la hora de la última actualización (no se presenta como tiempo real si no lo es). |
@@ -25,7 +25,7 @@ Requisitos: Docker 24+ con Docker Compose v2.
 git clone https://github.com/Erickdo/nodo.git
 cd nodo
 cp .env.example .env
-# Edita .env: POSTGRES_PASSWORD, ADMIN_TOKEN y (recomendado) ANTHROPIC_API_KEY
+# Edita .env: POSTGRES_PASSWORD y ADMIN_TOKEN (ANTHROPIC_API_KEY es opcional)
 docker compose up -d --build
 ```
 
