@@ -1,0 +1,27 @@
+# Proxy inverso con HTTPS automático (Let's Encrypt) cuando SITE_ADDRESS es un dominio real.
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	@backend path /api/* /health
+	handle @backend {
+		# flush_interval -1: necesario para Server-Sent Events (sin buffer)
+		reverse_proxy api:8000 {
+			flush_interval -1
+		}
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

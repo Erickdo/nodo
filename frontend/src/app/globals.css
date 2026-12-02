@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Paleta NODO — valores RGB para usar opacidades de Tailwind */
+:root {
+  --bg: 245 246 248;
+  --surface: 255 255 255;
+  --raised: 238 240 244;
+  --line: 222 226 233;
+  --ink: 11 13 18;
+  --muted: 84 93 112;
+  --faint: 140 148 165;
+  --accent: 0 98 255;      /* azul eléctrico */
+  --signal: 0 168 214;     /* cian: actividad / en vivo */
+  --alert: 230 45 66;      /* última hora */
+  color-scheme: light;
+}
+
+.dark {
+  --bg: 6 7 10;
+  --surface: 12 14 19;
+  --raised: 18 21 28;
+  --line: 30 34 44;
+  --ink: 236 239 245;
+  --muted: 150 158 176;
+  --faint: 98 106 124;
+  --accent: 46 123 255;
+  --signal: 0 209 255;
+  --alert: 255 77 94;
+  color-scheme: dark;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; text-rendering: optimizeLegibility; }
+  body { @apply bg-bg text-ink font-sans antialiased; font-feature-settings: "ss01", "cv11"; }
+  ::selection { background: rgb(var(--accent) / 0.35); }
+  :focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; border-radius: 4px; }
+}
+
+@layer components {
+  .container-site { @apply mx-auto w-full max-w-site px-4 sm:px-6 lg:px-8; }
+  .eyebrow { @apply font-mono text-[11px] uppercase tracking-[0.14em] text-muted; }
+  .section-title { @apply flex items-center gap-3 text-[13px] font-semibold uppercase tracking-[0.16em] text-ink; }
+  .section-title::after { content: ""; @apply h-px flex-1 bg-line; }
+  .card { @apply rounded-2xl border border-line bg-surface; }
+  .link-cover::after { content: ""; position: absolute; inset: 0; }
+  .grid-bg {
+    background-image:
+      linear-gradient(rgb(var(--line) / 0.55) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--line) / 0.55) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+}
