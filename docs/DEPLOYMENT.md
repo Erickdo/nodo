@@ -57,6 +57,11 @@ docker compose up -d --build
 >
 > Las migraciones se aplican antes de reiniciar la API: escríbelas para que sean compatibles con la versión anterior (añadir columnas, no renombrar ni borrar en el mismo paso).
 
+## Cambiar la contraseña de la base de datos
+PostgreSQL guarda la contraseña la primera vez que arranca. Si cambias `POSTGRES_PASSWORD` en `.env` después:
+- **Instalación nueva, sin noticias que conservar:** `docker compose down -v` y `docker compose up -d` (borra la base de datos vacía y la crea con la nueva contraseña).
+- **Con datos:** `docker compose exec db psql -U nodo -c "ALTER USER nodo PASSWORD 'NuevaClave';"` y después `docker compose up -d`.
+
 ## Copias de seguridad
 ```bash
 # Copia diaria (añádela a cron)
