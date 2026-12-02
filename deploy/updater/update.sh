@@ -15,9 +15,10 @@ TARGET="$(echo "${1:-}" | sed -n 's/.*"target_version": *"\([^"]*\)".*/\1/p')"
 
 log()      { echo "[updater] $*"; $R RPUSH nodo:update:log "$(date +%H:%M:%S)  $*" >/dev/null; }
 status()   { $R SET nodo:update:status "{\"status\":\"$1\",\"target_version\":\"${TARGET}\",\"started_at\":\"${STARTED}\",\"finished_at\":\"$( [ "$1" = running ] && echo "" || date -u +%FT%TZ)\",\"message\":\"$2\"}" >/dev/null; }
-run()      { "$@" 2>&1 | while IFS= read -r line; do log "  $line"; done; return "${PIPESTATUS[0]}"; }
+# Ningún comando debe leer la entrada estándar (docker compose exec/run la consumirían).
+run()      { "$@" </dev/null 2>&1 | while IFS= read -r line; do log "  $line"; done; return "${PIPESTATUS[0]}"; }
 # Todos los servicios del docker-compose.yml actual, menos el propio updater y el de migraciones.
-services() { docker compose config --services 2>/dev/null | grep -vx -e updater -e migrate | tr '\n' ' '; }
+services() { docker compose config --services </dev/null 2>/dev/null | grep -vx -e updater -e migrate | tr '\n' ' '; }
 
 cd "${REPO_DIR:-/repo}" || exit 1
 
@@ -38,7 +39,7 @@ if [ -z "${NODO_REEXEC:-}" ]; then
   mkdir -p backups
   BK="backups/antes-de-actualizar-$(date +%Y%m%d-%H%M%S).dump"
   log "Copia de seguridad de la base de datos → $BK"
-  if docker compose exec -T db pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB" > "$BK" 2>/dev/null && [ -s "$BK" ]; then
+  if docker compose exec -T db pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB" </dev/null > "$BK" 2>/dev/null && [ -s "$BK" ]; then
     log "Copia completada ($(du -h "$BK" | cut -f1))"
     ls -1t backups/antes-de-actualizar-*.dump 2>/dev/null | tail -n +6 | xargs -r rm -f   # conserva las 5 últimas
   else
@@ -54,8 +55,8 @@ if [ -z "${NODO_REEXEC:-}" ]; then
 
   # Continúa con el procedimiento de la versión nueva.
   export NODO_REEXEC=1 NODO_PREV="$PREV" NODO_PREV_VERSION="$PREV_VERSION" NODO_STARTED="$STARTED"
-  tr -d '\r' < deploy/updater/update.sh | bash -s -- "${1:-}"
-  exit $?
+  NEXT="$(mktemp)"; tr -d '\r' < deploy/updater/update.sh > "$NEXT"
+  bash "$NEXT" "${1:-}" </dev/null; CODE=$?; rm -f "$NEXT"; exit $CODE
 fi
 
 PREV="${NODO_PREV:-}"
@@ -95,11 +96,11 @@ run docker compose up -d --remove-orphans $SERVICES || rollback "No se pudieron 
 # --- 5. Comprobación de salud ---
 log "Comprobando que la API responde"
 for i in $(seq 1 45); do
-  if docker compose exec -T api python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status==200 else 1)" >/dev/null 2>&1; then
+  if docker compose exec -T api python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status==200 else 1)" </dev/null >/dev/null 2>&1; then
     log "Actualización completada: versión $NEW_VERSION en funcionamiento"
     $R DEL nodo:update:check >/dev/null
     status success "Versión $NEW_VERSION instalada"
-    docker image prune -f >/dev/null 2>&1
+    docker image prune -f </dev/null >/dev/null 2>&1
     exit 0
   fi
   sleep 2

@@ -3,6 +3,10 @@
 Cada versión publicada en `main` aparece en **Administración → Actualizaciones** dentro del portal
 y se instala con un botón. Formato: `## [versión] - fecha` seguido de la lista de cambios.
 
+## [1.2.2] - 2026-12-01
+- Corrección importante del botón Actualizar: la instalación se quedaba detenida justo después de la copia de seguridad.
+- Si una actualización se interrumpe, el panel lo indica y permite volver a intentarlo.
+
 ## [1.2.1] - 2026-12-01
 - Corrección en la configuración de servicios de la versión 1.2.0 (instala esta en su lugar).
 
