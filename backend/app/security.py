@@ -35,6 +35,8 @@ def apply_security_headers(path: str, headers) -> None:
         headers[name] = value
     if path.startswith("/api/docs"):
         headers["Content-Security-Policy"] = DOCS_CSP
+    if path.startswith("/api/v1/admin"):
+        headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
 
 
 # ----------------------------------------------------------------------------- limpieza de texto y URLs

@@ -2,6 +2,24 @@
 {$SITE_ADDRESS::80} {
 	encode zstd gzip
 
+	# Panel de administración: solo accesible desde las IPs permitidas.
+	# Por defecto, tu propia computadora y tu red local (private_ranges). Desde internet responde 404,
+	# como si no existiera. Para entrar desde fuera, añade tu IP en ADMIN_ALLOWED_IPS (.env).
+	@adminBlocked {
+		path /admin /admin/* /api/v1/admin /api/v1/admin/*
+		not remote_ip {$ADMIN_ALLOWED_IPS:private_ranges}
+	}
+	handle @adminBlocked {
+		respond "Not Found" 404
+	}
+
+	# El panel nunca debe aparecer en buscadores.
+	@admin path /admin /admin/* /api/v1/admin /api/v1/admin/*
+	header @admin {
+		?X-Robots-Tag "noindex, nofollow, noarchive"
+		?Cache-Control "no-store"
+	}
+
 	@backend path /api/* /health
 	handle @backend {
 		# flush_interval -1: necesario para Server-Sent Events (sin buffer)

@@ -3,6 +3,11 @@
 Cada versión publicada en `main` aparece en **Administración → Actualizaciones** dentro del portal
 y se instala con un botón. Formato: `## [versión] - fecha` seguido de la lista de cambios.
 
+## [1.3.1] - 2026-12-02
+- El panel de administración (/admin) ya no aparece en robots.txt, así nadie puede descubrir dónde está.
+- El panel solo se abre desde tu computadora o tu red local; desde internet responde como si no existiera (404). Si necesitas entrar desde fuera, añade tu IP en ADMIN_ALLOWED_IPS del archivo .env.
+- El panel nunca aparece en buscadores ni se guarda en caché.
+
 ## [1.3.0] - 2026-12-02
 - Seguridad reforzada: el portal envía en todas sus respuestas las cabeceras HSTS, Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy y Permissions-Policy.
 - Protección contra XSS: solo se ejecutan los scripts propios del portal, los enlaces e imágenes de las fuentes se validan y todo el texto que escribes (buscador, filtros, clave) se limpia y se comprueba también en el servidor.
