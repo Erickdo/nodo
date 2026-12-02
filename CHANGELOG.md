@@ -3,6 +3,9 @@
 Cada versión publicada en `main` aparece en **Administración → Actualizaciones** dentro del portal
 y se instala con un botón. Formato: `## [versión] - fecha` seguido de la lista de cambios.
 
+## [1.2.1] - 2026-12-01
+- Corrección en la configuración de servicios de la versión 1.2.0 (instala esta en su lugar).
+
 ## [1.2.0] - 2026-12-01
 - Noticias en español sin pagar nada: un traductor gratuito que funciona dentro de tu computadora traduce automáticamente los titulares y extractos de los medios en inglés.
 - Las noticias que ya estaban guardadas también se traducen solas.

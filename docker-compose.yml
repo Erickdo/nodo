@@ -63,18 +63,7 @@ services:
   api:
     <<: *backend
     depends_on:
-      # Traductor local y gratuito (inglés → español). La primera vez descarga los modelos de idioma (~300 MB).
-  translator:
-    image: libretranslate/libretranslate:latest
-    environment:
-      LT_LOAD_ONLY: en,es
-      LT_DISABLE_WEB_UI: "true"
-      LT_THREADS: "4"
-    volumes: [translatormodels:/home/libretranslate/.local]
-    restart: unless-stopped
-    logging: *logging
-
-  migrate: { condition: service_completed_successfully }
+      migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
 
   worker:
@@ -82,18 +71,7 @@ services:
     command: ["python", "-m", "app.worker.main"]
     healthcheck: { disable: true }
     depends_on:
-      # Traductor local y gratuito (inglés → español). La primera vez descarga los modelos de idioma (~300 MB).
-  translator:
-    image: libretranslate/libretranslate:latest
-    environment:
-      LT_LOAD_ONLY: en,es
-      LT_DISABLE_WEB_UI: "true"
-      LT_THREADS: "4"
-    volumes: [translatormodels:/home/libretranslate/.local]
-    restart: unless-stopped
-    logging: *logging
-
-  migrate: { condition: service_completed_successfully }
+      migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
 
   web:
