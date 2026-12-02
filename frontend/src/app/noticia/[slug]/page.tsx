@@ -12,6 +12,7 @@ import { SetupState } from "@/components/SetupState";
 import { ApiError, api, safe } from "@/lib/api";
 import { LANG_NAMES, formatDateTime } from "@/lib/format";
 import { SITE } from "@/lib/site";
+import { safeUrl } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ slug: string }> };
@@ -37,9 +38,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       type: "article", title: s.title, description, url: `/noticia/${s.slug}`,
       publishedTime: s.published_at, modifiedTime: s.updated_at, section: s.category.name,
-      ...(s.image_url ? { images: [{ url: s.image_url }] } : {}),
+      ...(safeUrl(s.image_url) ? { images: [{ url: safeUrl(s.image_url)! }] } : {}),
     },
-    twitter: { card: "summary_large_image", title: s.title, description, ...(s.image_url ? { images: [s.image_url] } : {}) },
+    twitter: { card: "summary_large_image", title: s.title, description, ...(safeUrl(s.image_url) ? { images: [safeUrl(s.image_url)!] } : {}) },
   };
 }
 
@@ -64,9 +65,9 @@ export default async function StoryPage({ params }: Props) {
         dateModified: s.updated_at,
         inLanguage: "es",
         articleSection: s.category.name,
-        image: s.image_url ? [s.image_url] : undefined,
+        image: safeUrl(s.image_url) ? [safeUrl(s.image_url)] : undefined,
         mainEntityOfPage: `${SITE.url}/noticia/${s.slug}`,
-        isBasedOn: s.articles.map((a) => a.url),
+        isBasedOn: s.articles.map((a) => safeUrl(a.url)).filter(Boolean),
         publisher: { "@type": "Organization", name: SITE.name, url: SITE.url },
         about: s.entities.slice(0, 6).map((e) => ({ "@type": "Thing", name: e.name })),
       }} />
@@ -124,8 +125,8 @@ export default async function StoryPage({ params }: Props) {
             )}
           </div>
 
-          {s.source && (
-            <a href={s.source.url} target="_blank" rel="noopener noreferrer"
+          {s.source && safeUrl(s.source.url) && (
+            <a href={safeUrl(s.source.url)} target="_blank" rel="noopener noreferrer"
               className="mt-8 inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-[15px] font-semibold text-white transition hover:brightness-110">
               Leer la noticia completa en {s.source.name} <ArrowSquareOut size={16} weight="bold" />
             </a>
@@ -143,7 +144,7 @@ export default async function StoryPage({ params }: Props) {
                       Publicado {formatDateTime(a.published_at, { withYear: true })}{a.published_at_estimated && " (estimado)"} · recopilado {formatDateTime(a.collected_at)}
                     </p>
                   </div>
-                  <a href={a.url} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-lg border border-line p-2 text-muted hover:border-accent hover:text-accent" aria-label={`Abrir en ${a.publisher}`}>
+                  <a href={safeUrl(a.url) ?? "#"} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-lg border border-line p-2 text-muted hover:border-accent hover:text-accent" aria-label={`Abrir en ${a.publisher}`}>
                     <ArrowSquareOut size={16} />
                   </a>
                 </li>

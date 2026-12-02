@@ -16,6 +16,8 @@ from app.models import IngestionRun, Source, Story
 from app.redis_client import EVENTS_CHANNEL, cache_get_json, cache_set_json, get_redis
 from app.services import queries
 from app import updates
+from app.security import DOMAIN_RE, SOURCE_KEY_RE, VERSION_RE, clean_text, verify_admin
+from pydantic import Field
 
 router = APIRouter(prefix="/api/v1")
 CACHE_TTL = 30
@@ -143,6 +145,13 @@ async def search(
     session: AsyncSession = Depends(get_session),
 ):
     _check_category(category)
+    # Validación en el servidor (aunque el navegador ya lo valide): sin etiquetas ni caracteres de control.
+    q = clean_text(q, 200) or None
+    entity = clean_text(entity, 80) or None
+    if source and not DOMAIN_RE.match(source):
+        raise HTTPException(422, "Fuente no válida")
+    if date_from and date_to and date_from > date_to:
+        raise HTTPException(422, "La fecha inicial es posterior a la final")
     if not any([q, category, source, entity, date_from, date_to]):
         raise HTTPException(422, "Indica al menos un criterio de búsqueda")
     return await queries.search(session, q, category, source, entity, date_from, date_to, sort, page, page_size)
@@ -212,10 +221,7 @@ async def stream(request: Request):
 
 
 # ------------------------------------------------------------------ administración
-def require_admin(x_admin_token: str = Header("")) -> None:
-    token = get_settings().admin_token
-    if not token or x_admin_token != token:
-        raise HTTPException(401, "No autorizado")
+require_admin = verify_admin  # clave en tiempo constante + bloqueo por intentos fallidos (app/security.py)
 
 
 class SourceToggle(BaseModel):
@@ -230,6 +236,8 @@ async def admin_refresh():
 
 @router.patch("/admin/sources/{key}", dependencies=[Depends(require_admin)])
 async def admin_toggle_source(key: str, body: SourceToggle, session: AsyncSession = Depends(get_session)):
+    if not SOURCE_KEY_RE.match(key):
+        raise HTTPException(422, "Clave de fuente no válida")
     src = (await session.scalars(select(Source).where(Source.key == key))).first()
     if not src:
         raise HTTPException(404, "Fuente no encontrada")
@@ -254,7 +262,7 @@ async def admin_runs(limit: int = Query(50, le=500), session: AsyncSession = Dep
 
 # ------------------------------------------------------------------ actualizaciones del portal
 class UpdateRequest(BaseModel):
-    target_version: str | None = None
+    target_version: str | None = Field(None, pattern=VERSION_RE)
 
 
 @router.get("/admin/verify", dependencies=[Depends(require_admin)])

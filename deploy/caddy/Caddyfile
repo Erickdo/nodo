@@ -14,10 +14,17 @@
 		reverse_proxy web:3000
 	}
 
+	# Cabeceras de seguridad en TODAS las respuestas (web, API y archivos estáticos).
+	# "?" = solo si la aplicación no la puso ya (la web y la API envían su propia Content-Security-Policy).
 	header {
 		-Server
-		X-Content-Type-Options nosniff
-		Referrer-Policy strict-origin-when-cross-origin
+		-X-Powered-By
+		?Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		?X-Frame-Options "DENY"
+		?X-Content-Type-Options "nosniff"
+		?Referrer-Policy "strict-origin-when-cross-origin"
+		?Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		?Content-Security-Policy "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
 	}
 
 	log {

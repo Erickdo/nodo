@@ -1,9 +1,7 @@
-export function JsonLd({ data }: { data: Record<string, unknown> }) {
-  return (
-    <script
-      type="application/ld+json"
-      // El contenido es JSON serializado por nosotros; se escapa "<" para evitar inyección de etiquetas.
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
-    />
-  );
+import { safeJsonForScript } from "@/lib/security";
+
+/** Datos estructurados para buscadores. No es código ejecutable (type="application/ld+json"),
+ *  y se escapan <, >, & y separadores de línea para que ningún texto de una noticia pueda cerrar la etiqueta. */
+export function JsonLd({ data, nonce }: { data: Record<string, unknown>; nonce?: string }) {
+  return <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: safeJsonForScript(data) }} />;
 }

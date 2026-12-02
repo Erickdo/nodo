@@ -9,6 +9,7 @@ import {
 import { CLIENT_BASE } from "@/lib/api";
 import type { SourceStatus } from "@/lib/types";
 import { TimeAgo } from "@/components/Meta";
+import { ADMIN_TOKEN_PATTERN } from "@/lib/security";
 
 interface UpdateInfo {
   repo: string;
@@ -53,18 +54,25 @@ export function AdminPanel() {
 
   useEffect(() => {
     const t = sessionStorage.getItem(TOKEN_KEY);
-    if (t) setToken(t);
+    if (t && ADMIN_TOKEN_PATTERN.test(t)) setToken(t);
   }, []);
 
   const login = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError("");
+    const value = input.trim();
+    if (!ADMIN_TOKEN_PATTERN.test(value)) {
+      setLoginError("La clave solo admite letras, números, guion y guion bajo (16 a 128 caracteres).");
+      return;
+    }
     try {
-      await call("/api/v1/admin/verify", input);
-      sessionStorage.setItem(TOKEN_KEY, input);
-      setToken(input);
-    } catch {
-      setLoginError("Token incorrecto");
+      await call("/api/v1/admin/verify", value);
+      sessionStorage.setItem(TOKEN_KEY, value);
+      setToken(value);
+    } catch (e) {
+      setLoginError((e as { status?: number }).status === 429
+        ? "Demasiados intentos fallidos. Espera unos minutos."
+        : "Clave incorrecta");
     }
   };
 
@@ -75,6 +83,7 @@ export function AdminPanel() {
         <h1 className="mt-4 text-2xl font-bold">Administración</h1>
         <p className="mt-2 text-[14px] text-muted">Introduce el ADMIN_TOKEN configurado en el archivo .env del servidor.</p>
         <input type="password" value={input} onChange={(e) => setInput(e.target.value)} autoFocus aria-label="Token de administración"
+          maxLength={128} autoComplete="current-password" spellCheck={false}
           className="mt-5 h-11 w-full rounded-lg border border-line bg-bg px-3 font-mono text-[14px] outline-none focus:border-accent" />
         {loginError && <p className="mt-2 text-[13px] text-alert">{loginError}</p>}
         <button className="mt-4 h-11 w-full rounded-lg bg-accent font-semibold text-white">Entrar</button>
@@ -262,7 +271,7 @@ function Sources({ token }: { token: string }) {
   }, []);
   useEffect(() => { load(); }, [load]);
   const toggle = async (s: SourceStatus) => {
-    await call(`/api/v1/admin/sources/${s.key}`, token, { method: "PATCH", body: JSON.stringify({ enabled: !s.enabled }) });
+    await call(`/api/v1/admin/sources/${encodeURIComponent(s.key)}`, token, { method: "PATCH", body: JSON.stringify({ enabled: !s.enabled }) });
     load();
   };
   return (

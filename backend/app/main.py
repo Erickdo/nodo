@@ -15,6 +15,7 @@ from app.db import SessionLocal, engine
 from app.log import get_logger, setup_logging
 from app.redis_client import get_redis
 from app.updates import current_version
+from app.security import apply_security_headers
 
 setup_logging()
 log = get_logger("api")
@@ -49,7 +50,7 @@ async def access_log(request: Request, call_next):
     if request.url.path != "/api/v1/stream":
         log.info("request", method=request.method, path=request.url.path, status=response.status_code,
                  ms=int((time.monotonic() - start) * 1000))
-    response.headers["X-Content-Type-Options"] = "nosniff"
+    apply_security_headers(request.url.path, response.headers)
     return response
 
 

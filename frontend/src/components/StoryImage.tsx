@@ -3,13 +3,15 @@
 import clsx from "clsx";
 import { useState } from "react";
 import { CategoryIcon } from "./Icons";
+import { safeUrl } from "@/lib/security";
 
 /** Imagen de la fuente original. Si no existe o falla, un panel tipográfico de la categoría (nunca imágenes inventadas). */
 export function StoryImage({
   src, alt, category, categoryName, className, priority = false,
 }: { src: string | null; alt: string; category: string; categoryName: string; className?: string; priority?: boolean }) {
   const [failed, setFailed] = useState(false);
-  if (!src || failed) {
+  const url = safeUrl(src); // solo http(s): nunca javascript: ni data:
+  if (!url || failed) {
     return (
       <div className={clsx("relative overflow-hidden bg-raised grid-bg", className)} aria-hidden>
         <div className="absolute inset-0 bg-gradient-to-br from-accent/20 via-transparent to-signal/10" />
@@ -24,7 +26,7 @@ export function StoryImage({
     <div className={clsx("relative overflow-hidden bg-raised", className)}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={src}
+        src={url}
         alt={alt}
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : "auto"}

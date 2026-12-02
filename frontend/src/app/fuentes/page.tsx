@@ -4,6 +4,7 @@ import { TimeAgo } from "@/components/Meta";
 import { api, safe } from "@/lib/api";
 import { intervalLabel } from "@/lib/format";
 import { SITE } from "@/lib/site";
+import { safeUrl } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -32,7 +33,7 @@ export default async function SourcesPage() {
           <tbody className="divide-y divide-line">
             {sources.map((s) => (
               <tr key={s.key}>
-                <td className="p-3"><a href={s.homepage} target="_blank" rel="noopener noreferrer" className="font-medium hover:text-accent">{s.name}</a>{s.is_official && <span className="ml-2 rounded border border-line px-1 text-[10px] text-muted">oficial</span>}</td>
+                <td className="p-3"><a href={safeUrl(s.homepage) ?? "#"} target="_blank" rel="noopener noreferrer" className="font-medium hover:text-accent">{s.name}</a>{s.is_official && <span className="ml-2 rounded border border-line px-1 text-[10px] text-muted">oficial</span>}</td>
                 <td className="p-3 font-mono text-muted">{s.kind.toUpperCase()}</td>
                 <td className="p-3">
                   <span className={s.health === "ok" ? "text-signal" : s.health === "failing" ? "text-alert" : "text-faint"}>

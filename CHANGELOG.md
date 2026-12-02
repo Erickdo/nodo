@@ -3,6 +3,11 @@
 Cada versión publicada en `main` aparece en **Administración → Actualizaciones** dentro del portal
 y se instala con un botón. Formato: `## [versión] - fecha` seguido de la lista de cambios.
 
+## [1.3.0] - 2026-12-02
+- Seguridad reforzada: el portal envía en todas sus respuestas las cabeceras HSTS, Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy y Permissions-Policy.
+- Protección contra XSS: solo se ejecutan los scripts propios del portal, los enlaces e imágenes de las fuentes se validan y todo el texto que escribes (buscador, filtros, clave) se limpia y se comprueba también en el servidor.
+- El panel de administración se bloquea 15 minutos tras 10 intentos fallidos de clave.
+
 ## [1.2.2] - 2026-12-01
 - Corrección importante del botón Actualizar: la instalación se quedaba detenida justo después de la copia de seguridad.
 - Si una actualización se interrumpe, el panel lo indica y permite volver a intentarlo.

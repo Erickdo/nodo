@@ -5,13 +5,14 @@ import { StoryCard } from "@/components/StoryCard";
 import { ApiError, api } from "@/lib/api";
 import { CATEGORIES } from "@/lib/site";
 import type { SearchResult } from "@/lib/types";
+import { cleanDate, cleanInput } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 type SP = Promise<Record<string, string | undefined>>;
 
 export async function generateMetadata({ searchParams }: { searchParams: SP }): Promise<Metadata> {
   const sp = await searchParams;
-  const term = sp.q || sp.entidad;
+  const term = cleanInput(sp.q || sp.entidad, 80);
   return { title: term ? `Noticias sobre ${term}` : "Buscador", robots: { index: false, follow: true } };
 }
 
@@ -19,10 +20,15 @@ const input = "h-10 rounded-lg border border-line bg-surface px-3 text-[14px] ou
 
 export default async function SearchPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
+  // Todo lo que llega por la URL se limpia y valida antes de usarlo (el backend lo vuelve a validar).
+  const desde = cleanDate(sp.desde), hasta = cleanDate(sp.hasta);
+  const categoria = CATEGORIES.some((c) => c.slug === sp.categoria) ? sp.categoria : undefined;
+  const pagina = /^\d{1,3}$/.test(sp.pagina ?? "") ? sp.pagina : undefined;
   const params = {
-    q: sp.q, entity: sp.entidad, category: sp.categoria, source: sp.fuente,
-    from: sp.desde ? `${sp.desde}T00:00:00Z` : undefined, to: sp.hasta ? `${sp.hasta}T23:59:59Z` : undefined,
-    sort: sp.orden === "fecha" ? "date" : "relevance", page: sp.pagina,
+    q: cleanInput(sp.q, 200) || undefined, entity: cleanInput(sp.entidad, 80) || undefined, category: categoria,
+    source: /^[a-z0-9.-]{1,160}$/i.test(sp.fuente ?? "") ? sp.fuente : undefined,
+    from: desde ? `${desde}T00:00:00Z` : undefined, to: hasta ? `${hasta}T23:59:59Z` : undefined,
+    sort: sp.orden === "fecha" ? "date" : "relevance", page: pagina,
   };
   const hasQuery = Boolean(params.q || params.entity || params.category || params.source || params.from || params.to);
   let result: SearchResult | null = null;
@@ -43,19 +49,19 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
           <label className="relative flex-1">
             <span className="sr-only">Palabras clave</span>
             <MagnifyingGlass size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
-            <input name="q" defaultValue={sp.q} placeholder='Ej.: OpenAI, "zero-day", chips NVIDIA' className={`${input} h-12 w-full pl-10 text-[16px]`} />
+            <input name="q" defaultValue={params.q} maxLength={200} placeholder='Ej.: OpenAI, "zero-day", chips NVIDIA' className={`${input} h-12 w-full pl-10 text-[16px]`} />
           </label>
           <button className="h-12 rounded-lg bg-accent px-6 font-semibold text-white">Buscar</button>
         </div>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-6">
-          <input name="entidad" defaultValue={sp.entidad} placeholder="Empresa o persona" aria-label="Entidad" className={`${input} col-span-2`} />
-          <select name="categoria" defaultValue={sp.categoria ?? ""} aria-label="Categoría" className={input}>
+          <input name="entidad" defaultValue={params.entity} maxLength={80} placeholder="Empresa o persona" aria-label="Entidad" className={`${input} col-span-2`} />
+          <select name="categoria" defaultValue={categoria ?? ""} aria-label="Categoría" className={input}>
             <option value="">Todas las categorías</option>
             {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
           </select>
-          <input name="fuente" defaultValue={sp.fuente} placeholder="Fuente (p. ej. theverge.com)" aria-label="Fuente" className={input} />
-          <input type="date" name="desde" defaultValue={sp.desde} aria-label="Desde" className={input} />
-          <input type="date" name="hasta" defaultValue={sp.hasta} aria-label="Hasta" className={input} />
+          <input name="fuente" defaultValue={params.source} maxLength={160} pattern="[A-Za-z0-9.\-]+" placeholder="Fuente (p. ej. theverge.com)" aria-label="Fuente" className={input} />
+          <input type="date" name="desde" defaultValue={desde} aria-label="Desde" className={input} />
+          <input type="date" name="hasta" defaultValue={hasta} aria-label="Hasta" className={input} />
         </div>
         <div className="flex items-center gap-4 text-[13px] text-muted">
           <label className="flex items-center gap-1.5"><input type="radio" name="orden" value="relevancia" defaultChecked={sp.orden !== "fecha"} /> Relevancia y actualidad</label>

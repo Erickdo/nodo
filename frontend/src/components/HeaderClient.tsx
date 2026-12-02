@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { List, MagnifyingGlass, Moon, Sun, X } from "@phosphor-icons/react/dist/ssr";
 import { CATEGORIES, NAV } from "@/lib/site";
+import { cleanInput } from "@/lib/security";
 
 export function ThemeToggle() {
   const [dark, setDark] = useState(true);
@@ -42,11 +43,11 @@ export function HeaderSearch() {
   return (
     <div className="relative">
       {open ? (
-        <form role="search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) { router.push(`/buscar?q=${encodeURIComponent(q.trim())}`); setOpen(false); } }}
+        <form role="search" onSubmit={(e) => { e.preventDefault(); const term = cleanInput(q, 200); if (term) { router.push(`/buscar?q=${encodeURIComponent(term)}`); setOpen(false); } }}
           className="flex items-center gap-2 rounded-lg border border-line bg-surface px-2.5">
           <MagnifyingGlass size={16} className="text-muted" aria-hidden />
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} onBlur={() => !q && setOpen(false)}
-            placeholder="Empresa, tecnología, persona…" aria-label="Buscar noticias"
+            placeholder="Empresa, tecnología, persona…" aria-label="Buscar noticias" maxLength={200}
             className="h-9 w-44 bg-transparent text-[14px] outline-none placeholder:text-faint sm:w-64" />
         </form>
       ) : (

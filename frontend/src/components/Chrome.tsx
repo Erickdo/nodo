@@ -4,6 +4,7 @@ import type { Story } from "@/lib/types";
 import { Logo } from "./Brand";
 import { DesktopNav, HeaderSearch, MobileNav, ThemeToggle } from "./HeaderClient";
 import { LiveStatus } from "./Live";
+import { safeUrl } from "@/lib/security";
 
 export function Header() {
   return (
@@ -87,8 +88,8 @@ export function Footer({ version }: { version?: string }) {
             <Link href="/fuentes" className="underline-offset-2 hover:text-ink hover:underline">Fuentes y metodología</Link>
           </p>
           <p className="font-mono">
-            {SITE.developer.url ? (
-              <a href={SITE.developer.url} target="_blank" rel="noopener" className="hover:text-ink">Developed by {SITE.developer.name}</a>
+            {safeUrl(SITE.developer.url) ? (
+              <a href={safeUrl(SITE.developer.url)} target="_blank" rel="noopener" className="hover:text-ink">Developed by {SITE.developer.name}</a>
             ) : (
               <>Developed by {SITE.developer.name}</>
             )}{" "}· v{version ?? SITE.version}

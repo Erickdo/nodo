@@ -133,6 +133,7 @@ nodo/
 - [Fuentes: qué se puede usar y qué requiere clave o licencia](docs/SOURCES.md)
 - [Despliegue en producción](docs/DEPLOYMENT.md)
 - [API](docs/API.md)
+- [Seguridad](docs/SECURITY.md)
 
 ## Identidad
 

@@ -15,6 +15,7 @@ from app.ingestion.base import ConnectorError, RawItem, SourceConfig
 from app.ingestion.normalize import canonicalize_url, domain_of, url_hash
 from app.ingestion.registry import SOURCES, build_connector, publisher_credibility, source_is_available
 from app.log import get_logger
+from app.security import clean_text, safe_http_url
 from app.models import Article, IngestionRun, Source, Story
 from app.processing.ai import AIError, AIInput, AIProvider
 from app.processing.classify import classify, heuristic_importance
@@ -116,6 +117,18 @@ async def ingest_items(session: AsyncSession, src: Source, items: list[RawItem])
     oldest = now - timedelta(hours=settings.max_item_age_hours)
     new_ids: list[int] = []
     for item in items:
+        # Todo lo que llega de fuentes externas se valida: URLs solo http(s) y texto sin HTML ni caracteres de control.
+        item.url = safe_http_url(item.url)
+        if not item.url:
+            continue
+        item.image_url = safe_http_url(item.image_url)
+        item.publisher_url = safe_http_url(item.publisher_url)
+        item.title = clean_text(item.title, 1000)
+        item.excerpt = clean_text(item.excerpt, 600)
+        item.publisher = clean_text(item.publisher, 160) or src.name
+        item.author = clean_text(item.author, 255) or None
+        if not item.title:
+            continue
         published = item.published_at
         estimated = False
         if published is None:
@@ -304,12 +317,16 @@ def apply_ai_result(art: Article, outcome, provider: AIProvider) -> None:
             art.ai_status = "failed"
         log.warning("ai_failed", article=art.id, error=art.ai_error)
         return
-    art.title_es = outcome.title_es
-    art.summary_es = outcome.summary_es
+    art.title_es = clean_text(outcome.title_es, 300) or None
+    art.summary_es = clean_text(outcome.summary_es, 800) or None
+    if outcome.verification_note:
+        outcome.verification_note = clean_text(outcome.verification_note, 300)
     if outcome.category:
         art.category = outcome.category
         art.category_source = "ai"
-    art.entities = merge_entities(art.entities, outcome.entities)
+    art.entities = merge_entities(art.entities, [
+        {"name": clean_text(e.get("name"), 80), "type": clean_text(e.get("type"), 20) or "tecnologia"}
+        for e in outcome.entities])
     if outcome.importance is not None:
         # Media entre IA y heurística: la IA no puede elevar sola una noticia menor a portada.
         art.importance = round(0.7 * outcome.importance + 0.3 * art.importance, 3)

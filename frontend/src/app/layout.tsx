@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import { Footer, Header } from "@/components/Chrome";
@@ -34,11 +35,13 @@ const themeScript = `try{var t=localStorage.getItem('theme');document.documentEl
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const status = await safe(api.status());
+  const nonce = (await headers()).get("x-nonce") ?? undefined; // generado en src/middleware.ts
   return (
     <html lang="es" className={`dark ${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        <JsonLd data={{
+        {/* Script fijo escrito por nosotros (sin datos de usuario); lleva el nonce para que la CSP lo permita. */}
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <JsonLd nonce={nonce} data={{
           "@context": "https://schema.org",
           "@type": "WebSite",
           name: SITE.name,
